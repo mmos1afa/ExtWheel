@@ -2,7 +2,8 @@
 name = "extwheel"
 version = "0.1.0"
 description = "ExtWheel — Fast, 100% offline radial drag-and-drop file utility for Windows"
-authors = ["ExtWheel Contributors"]
+authors = ["Mostafa Atef"]
+license = "GPL-3.0-or-later"
 edition = "2021"
 
 [lib]

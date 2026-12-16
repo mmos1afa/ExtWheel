@@ -1,6 +1,8 @@
 {
   "name": "extwheel",
   "version": "0.1.0",
+  "author": "Mostafa Atef",
+  "license": "GPL-3.0-or-later",
   "private": true,
   "type": "module",
   "scripts": {

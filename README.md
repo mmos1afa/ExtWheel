@@ -87,4 +87,4 @@ Outputs are generated at:
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+Copyright © 2026 Mostafa Atef. Licensed under the **GNU General Public License v3.0 (GPL-3.0-or-later)** — see [LICENSE](LICENSE). Because ExtWheel uses copyleft licensing, modified or redistributed versions must remain open source under GPLv3.

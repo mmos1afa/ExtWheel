@@ -82,7 +82,8 @@
     "category": "Utility",
     "shortDescription": "Offline Windows radial drag-and-drop file utility",
     "longDescription": "ExtWheel provides a fast, 100% offline radial menu under the cursor for file conversions, image/PDF tools, and quick Windows Explorer actions.",
-    "license": "MIT",
+    "license": "GPL-3.0-or-later",
+    "copyright": "Copyright (C) 2026 Mostafa Atef",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
