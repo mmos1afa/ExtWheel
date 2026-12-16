@@ -29,6 +29,20 @@ pub struct AppState {
     pub pending_rename_paths: Mutex<Vec<String>>,
 }
 
+impl AppState {
+    fn new() -> Self {
+        Self {
+            config: Mutex::new(AppConfig::default()),
+            hooks_paused: AtomicBool::new(false),
+            pause_menu_item: Mutex::new(None),
+            hook_controller: Mutex::new(None),
+            undo_counter: AtomicU64::new(0),
+            undo_registry: Mutex::new(HashMap::new()),
+            pending_rename_paths: Mutex::new(Vec::new()),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OverlayOpenedPayload {
@@ -583,6 +597,7 @@ fn probe_active_selection(state: State<'_, AppState>) -> Result<SelectionProbeRe
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let app = tauri::Builder::default()
+        .manage(AppState::new())
         .plugin(tauri_plugin_autostart::init(
             MacosLauncher::LaunchAgent,
             Some(vec![]),
@@ -593,15 +608,14 @@ pub fn run() {
 
             let shortcut_for_hooks = loaded_cfg.global_shortcut.clone();
 
-            app.manage(AppState {
-                config: Mutex::new(loaded_cfg),
-                hooks_paused: AtomicBool::new(false),
-                pause_menu_item: Mutex::new(None),
-                hook_controller: Mutex::new(None),
-                undo_counter: AtomicU64::new(0),
-                undo_registry: Mutex::new(HashMap::new()),
-                pending_rename_paths: Mutex::new(Vec::new()),
-            });
+            {
+                let state = app.state::<AppState>();
+                let mut config = state
+                    .config
+                    .lock()
+                    .map_err(|error| std::io::Error::other(error.to_string()))?;
+                *config = loaded_cfg;
+            }
 
             if let Some(overlay) = app.get_webview_window("overlay") {
                 window::configure_overlay_window(&overlay)?;
