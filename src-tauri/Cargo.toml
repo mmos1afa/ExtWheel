@@ -1,0 +1,59 @@
+[package]
+name = "extwheel"
+version = "0.1.0"
+description = "ExtWheel — Fast, 100% offline radial drag-and-drop file utility for Windows"
+authors = ["ExtWheel Contributors"]
+edition = "2021"
+
+[lib]
+name = "extwheel_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-autostart = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+arboard = "3"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "bmp", "ico", "tiff"] }
+lopdf = "0.35"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+walkdir = "2"
+trash = "5"
+tokio = { version = "1", features = ["rt"] }
+rayon = "1"
+
+[target.'cfg(windows)'.dependencies]
+windows-core = "0.58"
+windows = { version = "0.58", features = [
+  "implement",
+  "Foundation",
+  "Foundation_Collections",
+  "Media_Ocr",
+  "Graphics_Imaging",
+  "Storage_Streams",
+  "Win32_Foundation",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_Graphics_Gdi",
+  "Win32_UI_HiDpi",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_System_Variant",
+  "Win32_System_Ole",
+  "Win32_System_DataExchange",
+  "Win32_System_SystemServices",
+  "Win32_UI_Shell",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Threading"
+] }
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+lto = "thin"
+strip = true

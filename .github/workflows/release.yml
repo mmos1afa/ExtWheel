@@ -1,0 +1,104 @@
+name: Release Windows Build
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Rust dependencies
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Run Rust unit & integration tests
+        working-directory: src-tauri
+        run: cargo test
+
+      - name: Build Tauri release & NSIS installer
+        run: npx tauri build --bundles nsis
+
+      - name: Package release artifacts and SHA256SUMS.txt
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $outDir = "release-artifacts"
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+
+          $pkg = Get-Content "package.json" | ConvertFrom-Json
+          $version = if ($env:GITHUB_REF_NAME -match '^v(.+)$') { $Matches[1] } else { $pkg.version }
+
+          # Copy NSIS installer
+          $nsisDir = "src-tauri/target/release/bundle/nsis"
+          $installer = Get-ChildItem -Path $nsisDir -Filter "*.exe" | Select-Object -First 1
+          if (-not $installer) {
+            throw "NSIS installer .exe not found in $nsisDir"
+          }
+          Copy-Item $installer.FullName -Destination (Join-Path $outDir $installer.Name)
+
+          # Package standalone portable zip
+          $portableExe = "src-tauri/target/release/extwheel.exe"
+          if (-not (Test-Path $portableExe)) {
+            throw "Portable binary not found at $portableExe"
+          }
+          $portableStage = Join-Path $outDir "portable-stage"
+          New-Item -ItemType Directory -Force -Path $portableStage | Out-Null
+          Copy-Item $portableExe -Destination (Join-Path $portableStage "ExtWheel.exe")
+          Copy-Item "README.md" -Destination (Join-Path $portableStage "README.md")
+          Copy-Item "LICENSE" -Destination (Join-Path $portableStage "LICENSE")
+
+          $zipPath = Join-Path $outDir "ExtWheel-$version-windows-x64-portable.zip"
+          Compress-Archive -Path "$portableStage/*" -DestinationPath $zipPath -Force
+          Remove-Item -Recurse -Force $portableStage
+
+          # Generate SHA256SUMS.txt
+          Push-Location $outDir
+          $sums = Get-ChildItem -File | Sort-Object Name | ForEach-Object {
+            $hash = (Get-FileHash -Path $_.Name -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($_.Name)"
+          }
+          $sums | Set-Content -Path "SHA256SUMS.txt" -Encoding ascii
+          Pop-Location
+
+          Get-ChildItem $outDir
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: extwheel-windows-x64
+          path: release-artifacts/*
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-artifacts/*
+          generate_release_notes: true
